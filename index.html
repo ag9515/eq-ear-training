@@ -1,0 +1,590 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EQ Ear Training</title>
+<meta name="description" content="Free EQ ear training in your browser. Hear boosts, cuts, filters, resonances and sine tones, and guess the frequency. No install, no sign-up.">
+<meta property="og:title" content="EQ Ear Training">
+<meta property="og:description" content="Free EQ ear training in your browser. No install, no sign-up.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315171b'/%3E%3Cpath d='M8 42H20C27 42 27 16 32 16S37 42 44 42H56' fill='none' stroke='%23ff4d55' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e0f11);--ink:light-dark(#141518,#ececee);--mut:light-dark(#585b61,#a4a7ad);--pan:light-dark(#f1f1f2,#1a1b1e);--line:light-dark(rgba(20,21,24,.15),rgba(255,255,255,.15));--acc:#d7262e;--ok:light-dark(#1d7a44,#5fd08f);--bad:light-dark(#b51c23,#ff7f83);--num:'Barlow Condensed','IBM Plex Sans KR',sans-serif}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 'IBM Plex Sans KR',system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(20px,3vw,40px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+button{font:inherit;color:inherit}
+.btn{min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--pan);border-radius:10px;font-weight:500;font-size:15px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;white-space:nowrap}
+.btn:hover,.cap:hover,.chip:hover,.tab:hover{border-color:color-mix(in srgb,var(--ink) 40%,transparent)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--pan)}
+.seg button{min-height:44px;padding:0 16px;border:0;background:none;cursor:pointer;font-weight:500;font-size:15px;white-space:nowrap}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+h2{font-size:20px;line-height:1.2;margin:0 0 12px;font-weight:600}
+.note{font-size:14px;color:var(--mut);margin:12px 0 0}
+[hidden]{display:none!important}
+
+.top{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px 32px;align-items:end}
+.top h1{font-size:clamp(32px,5vw,46px);line-height:1.05;letter-spacing:-.02em;margin:0;font-weight:600}
+.top p{margin:6px 0 0;color:var(--mut)}
+.rt{display:grid;gap:12px;justify-items:end}
+.score{display:flex;gap:28px}
+.score div{display:grid}
+.score b{font:600 clamp(30px,4vw,40px)/1 var(--num);font-variant-numeric:tabular-nums}
+.score span{font-size:13px;color:var(--mut);white-space:nowrap}
+@media(max-width:600px){.top{grid-template-columns:1fr}.rt{justify-items:start}.score{gap:22px}}
+
+.types{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;margin:0 0 14px}
+.tab{min-height:56px;text-align:left;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--pan);cursor:pointer;display:grid;gap:1px;align-content:center}
+.tab b{font-size:15px;font-weight:600;white-space:nowrap}
+.tab span{font-size:13px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tab[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tab[aria-pressed=true] span{color:color-mix(in srgb,var(--bg) 72%,var(--ink))}
+@media(max-width:900px){.types{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:600px){.types{display:flex;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:4px}.tab{flex:none;min-width:136px;scroll-snap-align:start}}
+.scr{position:relative;height:clamp(240px,34vw,340px);background:#111316;border-radius:14px;overflow:hidden}
+.scr canvas{position:absolute;inset:0;width:100%;height:100%}
+.hud{position:absolute;top:10px;left:14px;right:14px;display:flex;justify-content:space-between;align-items:center;gap:12px;color:#d9dbdf;font-size:14px;pointer-events:none}
+.hud #hudL{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hud .ab{font:600 15px/1 var(--num);letter-spacing:.02em;padding:6px 10px;border-radius:6px;background:rgba(255,255,255,.1);white-space:nowrap}
+.hud .ab.on{background:var(--acc);color:#fff}
+.ctl{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:14px 0}
+.play{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.ab2 button[aria-pressed=true]{background:var(--acc);color:#fff}
+.vol{display:flex;align-items:center;gap:10px;margin-left:auto;font-size:14px;color:var(--mut)}
+.vol input{width:150px;accent-color:var(--acc)}
+.vol b{font:500 16px/1 var(--num);min-width:3.6em;text-align:right;white-space:nowrap}
+.pad{display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));gap:clamp(4px,1vw,8px)}
+.cap{position:relative;min-height:68px;border:1px solid var(--line);background:var(--pan);border-radius:10px;cursor:pointer;display:grid;place-items:center;align-content:center;gap:1px;padding:14px 2px 8px}
+.cap b{font:600 clamp(18px,2.4vw,24px)/1 var(--num);white-space:nowrap}
+.cap small{font-size:13px;color:var(--mut);line-height:1.2}
+.cap i{position:absolute;top:7px;left:50%;width:8px;height:8px;margin-left:-4px;border-radius:50%}
+.cap kbd{position:absolute;top:4px;right:6px;font:500 13px/1 var(--num);color:var(--mut)}
+.cap.sel{background:color-mix(in srgb,var(--ink) 12%,var(--pan))}
+.cap.ok{border:2px solid var(--ok);background:color-mix(in srgb,var(--ok) 16%,var(--pan))}
+.cap.no{border:2px solid var(--bad)}
+.fbr{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;min-height:52px;margin-top:12px}
+#fb{font-size:17px;flex:1 1 260px}
+#fb .y{color:var(--ok);font-weight:600}
+#fb .n{color:var(--bad);font-weight:600}
+@media(max-width:600px){.vol{margin-left:0;width:100%}.vol input{flex:1;width:auto}.cap{min-height:58px}.cap kbd{display:none}}
+
+.opt{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:24px 40px;border-top:1px solid var(--line);padding-top:24px}
+.lv{display:grid;grid-template-columns:repeat(var(--c),minmax(0,1fr));gap:8px}
+.chip{text-align:left;min-height:44px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--pan);cursor:pointer;display:grid;gap:2px;align-content:start}
+.chip b{font-weight:600;font-size:15px}
+.chip span{font-size:13px;color:var(--mut);line-height:1.35}
+.chip[aria-pressed=true]{border:2px solid var(--ink);padding:9px 11px}
+.side{display:grid;gap:18px;align-content:start}
+.side h3{font-size:15px;margin:0 0 8px;font-weight:600}
+.fname{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:14px;color:var(--mut);margin-top:8px;overflow-wrap:anywhere}
+@media(max-width:760px){.opt{grid-template-columns:1fr}}
+@media(max-width:600px){.lv{grid-template-columns:1fr}.chip{display:flex;justify-content:space-between;align-items:center;gap:12px}.chip span{text-align:right}}
+
+.st{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:24px 40px;border-top:1px solid var(--line);padding-top:24px}
+.sth{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.sth h2{margin:0}
+.row{display:grid;grid-template-columns:5em minmax(0,1fr) 4em;gap:12px;align-items:center;padding:5px 0}
+.row b{font:600 18px/1 var(--num);white-space:nowrap}
+.row b small{font:500 13px/1 'IBM Plex Sans KR',sans-serif;color:var(--mut);margin-left:3px}
+.tr{height:12px;border-radius:6px;background:var(--pan);overflow:hidden}
+.tr i{display:block;height:100%;border-radius:6px}
+.row span{text-align:right;color:var(--mut);font:500 16px/1 var(--num);font-variant-numeric:tabular-nums;white-space:nowrap}
+.how{margin:0;padding-left:1.2em;display:grid;gap:8px}
+kbd{font:600 14px/1 var(--num);padding:3px 6px;border:1px solid var(--line);border-radius:5px;background:var(--pan)}
+.cap kbd{border:0;background:none;padding:0}
+.kinds{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 14px;margin:18px 0 0;font-size:15px}
+.kinds dt{font-weight:600;white-space:nowrap}
+.kinds dd{margin:0;color:var(--mut)}
+@media(max-width:760px){.st{grid-template-columns:1fr}}
+.foot{color:var(--mut);font-size:14px}
+.foot a{color:inherit}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="band" style="padding-bottom:0"><div class="wrap top">
+<div><h1 data-ko="EQ 귀 훈련">EQ Ear Training</h1><p data-ko="여섯 가지 방식으로 주파수를 듣는 귀를 길러요.">Six exercises to train your ear for frequencies.</p></div>
+<div class="rt">
+<div class="seg" role="group" aria-label="Language / 언어"><button id="lEn" lang="en">English</button><button id="lKo" lang="ko">한국어</button></div>
+<div class="score" aria-live="polite"><div><b id="sAcc">–</b><span data-ko="정답률">Accuracy</span></div><div><b id="sStr">0</b><span id="sStrL"></span></div><div><b id="sN">0</b><span data-ko="푼 문제">Answered</span></div></div>
+</div>
+</div></header>
+
+<main class="band" style="padding-top:20px"><div class="wrap">
+<nav class="types" id="types"></nav>
+<div class="scr" id="scr"><canvas id="cv" role="img"></canvas><div class="hud"><span id="hudL"></span><span class="ab on" id="hudR">EQ</span></div></div>
+<div class="ctl">
+<button class="btn play" id="bPlay"><span id="playT"></span></button>
+<div class="seg ab2" id="abSeg" role="group"><button id="bA" aria-pressed="false" data-ko="원본">Original</button><button id="bB" aria-pressed="true">EQ</button></div>
+<button class="btn" id="bRef" data-ko="1kHz 기준음">1 kHz reference</button>
+<label class="vol" for="vol"><span data-ko="볼륨">Volume</span><input type="range" id="vol" min="-40" max="0" step="1" value="-14"><b id="volT">-14 dB</b></label>
+</div>
+<div class="pad" id="pad" style="--c:7"></div>
+<div class="fbr"><div id="fb" aria-live="polite"></div>
+<div class="seg" id="ftSeg" role="group" hidden><button data-ft="lowpass" aria-pressed="true" data-ko="로우패스">Low-pass</button><button data-ft="highpass" aria-pressed="false" data-ko="하이패스">High-pass</button></div>
+<button class="btn play" id="bNext" hidden data-ko="다음 문제">Next question</button></div>
+</div></main>
+
+<section class="band" style="padding-top:8px"><div class="wrap opt">
+<div><h2 id="lvH"></h2><div class="lv" id="lv"></div></div>
+<div class="side">
+<div><h3 data-ko="모드">Mode</h3><div class="seg" role="group"><button id="mQ" aria-pressed="true" data-ko="퀴즈">Quiz</button><button id="mF" aria-pressed="false" data-ko="자유 듣기">Free listening</button></div></div>
+<div><h3 data-ko="소리">Sound</h3><div class="seg" role="group"><button id="sP" aria-pressed="true" data-ko="핑크 노이즈">Pink noise</button><button id="sF" aria-pressed="false" data-ko="내 오디오 파일">My audio file</button></div><input type="file" id="file" accept="audio/*" hidden>
+<div class="fname"><span id="fname" data-ko="잘 아는 음악을 올리면 실전 감각에 더 가까워요.">Music you know well feels closer to real mixing work.</span><button class="btn" id="bFile" hidden data-ko="다른 파일">Another file</button></div></div>
+</div>
+</div></section>
+
+<section class="band" style="padding-top:8px"><div class="wrap st">
+<div><div class="sth"><h2 id="accH"></h2><button class="btn" id="bReset"></button></div><div id="acc"></div></div>
+<div><h2 data-ko="하는 법">How to use</h2><ol class="how">
+<li data-ko="재생을 누르고 <kbd>Space</kbd>로 원본과 처리된 소리를 번갈아 들어요.">Press Play, then use <kbd>Space</kbd> to switch between the original and the processed sound.</li>
+<li data-ko="답 버튼을 누르거나 숫자 키 <kbd>1</kbd>–<kbd>9</kbd>를 눌러요.">Click an answer or press a number key, <kbd>1</kbd>–<kbd>9</kbd>.</li>
+<li data-ko="답을 고른 뒤에는 다른 버튼을 눌러 정답과 비교해 들을 수 있어요. <kbd>Enter</kbd>는 다음 문제, <kbd>P</kbd>는 재생과 정지예요.">After answering, click other buttons to compare them with the correct one. <kbd>Enter</kbd> goes to the next question and <kbd>P</kbd> plays or stops.</li>
+<li data-ko="한 단계에서 정답률 80%를 넘기면 다음 단계로 올라가 보세요.">Move up a level once your accuracy passes 80%.</li>
+</ol>
+<dl class="kinds">
+<dt data-ko="부스트/컷">Boost / Cut</dt><dd data-ko="넓게 올리거나 깎은 대역 찾기">Find the band that was raised or lowered</dd>
+<dt data-ko="하이·로우패스">High / Low-pass</dt><dd data-ko="어디서부터 잘렸는지, 컷오프 찾기">Find the cutoff frequency</dd>
+<dt data-ko="밴드패스">Band-pass</dt><dd data-ko="전화기 소리처럼 한 대역만 남은 소리의 중심 찾기">Find the centre of the only band left, like a phone voice</dd>
+<dt data-ko="공명 찾기">Resonance</dt><dd data-ko="높은 Q로 좁게 울리는 곳 찾기">Find a narrow, ringing peak</dd>
+<dt data-ko="게인 맞히기">Gain</dt><dd data-ko="정해진 대역이 몇 dB 바뀌었는지 맞히기">Guess how many dB a given band changed</dd>
+<dt data-ko="사인파">Sine tone</dt><dd data-ko="배음 없는 순음의 주파수 맞히기">Guess the frequency of a pure tone</dd>
+</dl>
+<p class="note" data-ko="+12dB 부스트와 밴드패스는 꽤 크게 들릴 수 있어요. 볼륨을 작게 두고 시작하세요. 기록과 오디오 파일은 이 기기 밖으로 보내지 않아요.">+12 dB boosts and band-pass filters can sound loud, so start with a low volume. Your scores and audio files never leave this device.</p></div>
+</div></section>
+<footer class="band foot" style="padding-top:0"><div class="wrap"><span data-ko="기획: 임현준. 코드는 AI(Claude)로 작성했어요.">Designed by Hyunjun Im. Code written with AI (Claude).</span> <a href="https://github.com/ag9515/eq-ear-training">GitHub</a></div></footer>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+/* language: ?lang= in the address, then the last choice, then the browser's language */
+const want=new URLSearchParams(location.search).get('lang');
+let LG=want==='ko'||want==='en'?want:null;
+try{if(LG)localStorage.setItem('eq-ear-lang',LG);else LG=localStorage.getItem('eq-ear-lang');}catch(e){}
+if(LG!=='ko'&&LG!=='en')LG=(navigator.language||'').toLowerCase().startsWith('ko')?'ko':'en';
+const KO=LG==='ko';
+const t=(en,ko)=>KO?ko:en;
+if(KO){document.documentElement.lang='ko';document.title='EQ 귀 훈련';document.querySelectorAll('[data-ko]').forEach(e=>{e.innerHTML=e.dataset.ko;});}
+$('lEn').setAttribute('aria-pressed',String(!KO));$('lKo').setAttribute('aria-pressed',String(KO));
+const setLang=l=>{if(l!==LG){const u=new URL(location.href);u.searchParams.set('lang',l);location.href=u.href;}};
+$('lEn').onclick=()=>setLang('en');$('lKo').onclick=()=>setLang('ko');
+$('types').setAttribute('aria-label',t('Exercise','훈련 종류'));
+$('cv').setAttribute('aria-label',t('Filter curve and spectrum','필터 커브와 스펙트럼 화면'));
+$('abSeg').setAttribute('aria-label',t('Compare original and processed sound','원본과 처리된 소리 비교'));
+
+const OCT7=[125,250,500,1000,2000,4000,8000];
+const O9=[63,125,250,500,1000,2000,4000,8000,16000];
+const T3=[100,125,160,200,250,315,400,500,630,800,1000,1250,1600,2000,2500,3150,4000,5000,6300,8000,10000];
+const oct=n=>n===21?t('21 bands, 1/3 octave','1/3옥타브 21밴드'):t(n+' bands, 1 octave','옥타브 '+n+'밴드');
+const TY=[
+{id:'eq',k:'peak',n:t('Boost / Cut','부스트/컷'),s:t('Find the band','바뀐 대역 찾기'),ab:'EQ',lv:[
+ {d:oct(7)+' · +12 dB',b:OCT7,g:[12],q:1.41},
+ {d:oct(9)+' · +9 dB',b:O9,g:[9],q:1.41},
+ {d:oct(9)+t(' · boost or cut ±9 dB',' · 부스트/컷 ±9 dB'),b:O9,g:[9,-9],q:1.41},
+ {d:oct(21)+' · +9 dB',b:T3,g:[9],q:4.32},
+ {d:oct(21)+' · +6 dB',b:T3,g:[6],q:4.32}]},
+{id:'pass',k:'pass',n:t('High / Low-pass','하이·로우패스'),s:t('Find the cutoff','컷오프 찾기'),ab:t('Filter','필터'),lv:[
+ {d:t('Low-pass · ','로우패스 · ')+oct(7),b:OCT7,ft:['lowpass']},
+ {d:t('High-pass · ','하이패스 · ')+oct(7),b:OCT7,ft:['highpass']},
+ {d:t('Both mixed · ','둘 다 섞임 · ')+oct(9),b:O9,ft:['lowpass','highpass']},
+ {d:t('Both mixed · ','둘 다 섞임 · ')+oct(21),b:T3,ft:['lowpass','highpass']}]},
+{id:'bp',k:'bp',n:t('Band-pass','밴드패스'),s:t('Find what is left','남은 대역 찾기'),ab:t('Filter','필터'),lv:[
+ {d:oct(7),b:OCT7,q:1.41,mk:9},
+ {d:oct(9),b:O9,q:1.41,mk:9},
+ {d:oct(21),b:T3,q:4.32,mk:13}]},
+{id:'res',k:'peak',n:t('Resonance','공명 찾기'),s:t('Find the ringing','좁게 울리는 곳'),ab:'EQ',lv:[
+ {d:oct(9)+' · Q 6 · +12 dB',b:O9,g:[12],q:6},
+ {d:oct(21)+' · Q 8 · +10 dB',b:T3,g:[10],q:8}]},
+{id:'gain',k:'gain',n:t('Gain','게인 맞히기'),s:t('How many dB?','몇 dB 바뀌었나'),ab:'EQ',lv:[
+ {d:t('Boost 3 · 6 · 9 · 12 dB','부스트 3 · 6 · 9 · 12 dB'),b:OCT7,o:[3,6,9,12],q:1.41},
+ {d:t('Boost and cut ±3–12 dB','부스트와 컷 ±3~12 dB'),b:OCT7,o:[-12,-9,-6,-3,3,6,9,12],q:1.41},
+ {d:t('Boost 2 · 4 · 6 · 8 dB','부스트 2 · 4 · 6 · 8 dB'),b:OCT7,o:[2,4,6,8],q:1.41}]},
+{id:'sine',k:'sine',n:t('Sine tone','사인파'),s:t('Name the pitch','순음 높이 맞히기'),ab:'',lv:[
+ {d:oct(7),b:OCT7},
+ {d:oct(9),b:O9},
+ {d:oct(21),b:T3}]}];
+TY.forEach(y=>y.lv.forEach((l,i)=>{l.n=t('Level '+(i+1),(i+1)+'단계');}));
+const fl=f=>f<1000?String(f):String(f/1000);
+const fu=f=>f<1000?'Hz':'kHz';
+const fs=f=>fl(f)+' '+fu(f);
+const sgn=v=>(v>0?'+':'−')+Math.abs(v);
+const col=f=>f<250?'#a8703f':f<1000?'#3a78db':f<4000?'#2e9d5b':'#e0353d';
+const dbg=d=>Math.pow(10,d/20);
+const any=a=>a[Math.floor(Math.random()*a.length)];
+
+let D={t:0,l:{},lv:{},src:'pink'};
+try{
+  const s=JSON.parse(localStorage.getItem('eq-ear-v2')||'null');
+  if(s&&s.lv&&typeof s.lv==='object'){D.t=+s.t||0;D.l=s.l&&typeof s.l==='object'?s.l:{};D.lv=s.lv;}
+}catch(e){}
+if(!(D.t>=0&&D.t<TY.length))D.t=0;
+TY.forEach(ty=>{const v=+D.l[ty.id]||0;D.l[ty.id]=v>=0&&v<ty.lv.length?v:0;});
+const save=()=>{try{localStorage.setItem('eq-ear-v2',JSON.stringify({t:D.t,l:D.l,lv:D.lv}))}catch(e){}};
+const TYP=()=>TY[D.t];
+const K=()=>TYP().k;
+const LI=()=>D.l[TYP().id];
+const LVv=()=>TYP().lv[LI()];
+const opts=()=>{const l=LVv();return l.o?l.o.map(v=>({v,lab:sgn(v),u:'dB',c:v>0?'#e0353d':'#3a78db'})):l.b.map(f=>({v:f,lab:fl(f),u:fu(f),c:col(f)}));};
+const sk=()=>TYP().id+':'+LI();
+const R=()=>D.lv[sk()]||(D.lv[sk()]={n:0,ok:0,st:0,best:0,b:{}});
+const S={mode:'quiz',a:-1,f:1000,g:0,ft:'peaking',ans:false,pick:-1,aud:-1,num:1,eqOn:true,playing:false,freeFt:'lowpass',center:null};
+let ac=null,inG,dry,wet,f1,f2,mix,mg,lim,an,anIn,oscG,osc=null,src=null,nb=null,fbuf=null,vol=-14,raf=0,fKey='',pend=0,spO=null,spI=null;
+
+function build(i,free){
+  const l=LVv(),k=K(),v=opts()[i].v;
+  if(k==='peak')return{k,ft:'peaking',f:v,g:free?l.g[0]:S.g,q:l.q};
+  if(k==='pass')return{k,ft:free?S.freeFt:S.ft,f:v};
+  if(k==='bp')return{k,ft:'bandpass',f:v,q:l.q,mk:l.mk};
+  if(k==='gain')return{k,ft:'peaking',f:free?1000:S.f,g:v,q:l.q};
+  return{k,f:v};
+}
+function spec(){
+  if(S.mode==='free')return S.aud>=0?build(S.aud,true):null;
+  const i=S.ans&&S.aud>=0?S.aud:S.a;
+  return i>=0?build(i,false):null;
+}
+
+function pink(){
+  const sr=ac.sampleRate,N=sr*8,F=Math.floor(sr*0.2),a=new Float32Array(N+F);
+  let b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+  for(let i=0;i<N+F;i++){const w=Math.random()*2-1;b0=0.99886*b0+w*0.0555179;b1=0.99332*b1+w*0.0750759;b2=0.969*b2+w*0.153852;b3=0.8665*b3+w*0.3104856;b4=0.55*b4+w*0.5329522;b5=-0.7616*b5-w*0.016898;a[i]=b0+b1+b2+b3+b4+b5+b6+w*0.5362;b6=w*0.115926;}
+  const buf=ac.createBuffer(1,N,sr),d=buf.getChannelData(0);let s=0;
+  for(let i=0;i<N;i++){d[i]=i<F?a[i]*Math.sqrt(i/F)+a[N+i]*Math.sqrt(1-i/F):a[i];s+=d[i]*d[i];}
+  const k=0.1/Math.sqrt(s/N);for(let i=0;i<N;i++)d[i]*=k;
+  return buf;
+}
+function ensure(){
+  if(ac)return;
+  ac=new(window.AudioContext||window.webkitAudioContext)();
+  inG=ac.createGain();dry=ac.createGain();wet=ac.createGain();dry.gain.value=1;wet.gain.value=0;
+  f1=ac.createBiquadFilter();f2=ac.createBiquadFilter();
+  mix=ac.createGain();mg=ac.createGain();mg.gain.value=0;oscG=ac.createGain();oscG.gain.value=0;
+  lim=ac.createDynamicsCompressor();lim.threshold.value=-3;lim.knee.value=0;lim.ratio.value=20;lim.attack.value=0.002;lim.release.value=0.1;
+  an=ac.createAnalyser();an.fftSize=8192;an.smoothingTimeConstant=0.85;
+  anIn=ac.createAnalyser();anIn.fftSize=8192;anIn.smoothingTimeConstant=0.85;
+  inG.connect(dry);dry.connect(mix);inG.connect(f1);f1.connect(f2);f2.connect(wet);wet.connect(mix);oscG.connect(mix);
+  mix.connect(mg);mg.connect(lim);lim.connect(an);an.connect(ac.destination);
+  const z=ac.createGain();z.gain.value=0;inG.connect(anIn);anIn.connect(z);z.connect(ac.destination);
+  spO=new Float32Array(an.frequencyBinCount);spI=new Float32Array(anIn.frequencyBinCount);
+  nb=pink();apply(true);
+}
+const QdB=q=>20*Math.log10(q);
+function setF(sp){
+  if(sp.k==='sine'){if(osc)osc.frequency.setValueAtTime(sp.f,ac.currentTime);return;}
+  if(sp.ft==='peaking'){f1.type='peaking';f1.frequency.value=sp.f;f1.Q.value=sp.q;f1.gain.value=sp.g;f2.type='peaking';f2.gain.value=0;}
+  else if(sp.ft==='bandpass'){f1.type='bandpass';f2.type='bandpass';f1.frequency.value=sp.f;f2.frequency.value=sp.f;f1.Q.value=sp.q*0.6436;f2.Q.value=sp.q*0.6436;}
+  else{f1.type=sp.ft;f2.type=sp.ft;f1.frequency.value=sp.f;f2.frequency.value=sp.f;f1.Q.value=QdB(0.5412);f2.Q.value=QdB(1.3066);}
+}
+function targets(){
+  const sp=spec(),sine=K()==='sine',on=!sine&&S.eqOn&&!!sp;
+  return{sp,dT:sine?0:(on?0:1),wT:on?dbg(sp.mk?sp.mk:0):0,oT:sine&&sp?0.14:0};
+}
+function ramp(p,v){const n=ac.currentTime;p.cancelScheduledValues(n);p.setTargetAtTime(v,n,0.006);}
+function apply(now){
+  if(!ac)return;
+  const x=targets(),key=x.sp?JSON.stringify(x.sp):'';
+  if(x.sp&&key!==fKey){
+    if(now){fKey=key;setF(x.sp);dry.gain.value=x.dT;wet.gain.value=x.wT;oscG.gain.value=x.oT;return;}
+    ramp(wet.gain,0);ramp(oscG.gain,0);ramp(dry.gain,x.dT);
+    clearTimeout(pend);
+    pend=setTimeout(()=>{pend=0;const y=targets();if(y.sp){fKey=JSON.stringify(y.sp);setF(y.sp);}ramp(dry.gain,y.dT);ramp(wet.gain,y.wT);ramp(oscG.gain,y.oT);},40);
+    return;
+  }
+  if(pend)return;
+  ramp(dry.gain,x.dT);ramp(wet.gain,x.wT);ramp(oscG.gain,x.oT);
+}
+const playTxt=()=>{$('playT').textContent=S.playing?t('Stop','정지'):t('Play','재생');};
+async function play(){
+  ensure();
+  try{await ac.resume()}catch(e){}
+  if(S.playing){stop();return;}
+  const n=ac.currentTime;
+  if(K()==='sine'){const sp=spec();osc=ac.createOscillator();osc.frequency.value=sp?sp.f:1000;osc.connect(oscG);osc.start(n);}
+  else{const s=ac.createBufferSource();s.buffer=(D.src==='file'&&fbuf)?fbuf:nb;s.loop=true;s.connect(inG);s.start(n);src=s;}
+  mg.gain.cancelScheduledValues(n);mg.gain.setValueAtTime(0,n);mg.gain.linearRampToValueAtTime(dbg(vol),n+0.06);
+  S.playing=true;playTxt();apply();
+  if(S.mode==='quiz'&&!S.ans)$('fb').textContent=promptTxt();
+  cancelAnimationFrame(raf);loop();
+}
+function stop(){
+  if(!ac||!S.playing)return;
+  const n=ac.currentTime;mg.gain.cancelScheduledValues(n);mg.gain.setValueAtTime(mg.gain.value,n);mg.gain.linearRampToValueAtTime(0,n+0.05);
+  if(src){src.stop(n+0.07);src=null;}
+  if(osc){osc.stop(n+0.07);osc=null;}
+  S.playing=false;playTxt();cancelAnimationFrame(raf);draw();
+}
+function restart(){if(S.playing){stop();setTimeout(play,90);}}
+function loop(){draw();if(S.playing)raf=requestAnimationFrame(loop);}
+
+const FT=f=>f==='lowpass'?t('low-pass','로우패스'):t('high-pass','하이패스');
+function promptTxt(){
+  const k=K(),ty=TYP(),l=LVv(),pre=S.playing?'':t('Press Play. ','재생을 누르고 ');
+  if(ty.id==='res')return pre+t('Find where the narrow ringing is.','좁게 울리는 공명 위치를 찾아보세요.');
+  if(k==='peak')return pre+t('Switch between EQ and Original, and find the band that changed.','EQ와 원본을 번갈아 들으며 바뀐 대역을 찾아보세요.');
+  if(k==='pass')return pre+(l.ft.length>1?t('Listen for high-pass or low-pass, and find the cutoff.','하이패스인지 로우패스인지 듣고 컷오프를 찾아보세요.'):t('Find the '+FT(l.ft[0])+' cutoff frequency.',FT(l.ft[0])+'의 컷오프 주파수를 찾아보세요.'));
+  if(k==='bp')return pre+t('Find the centre of the band that is left.','필터를 지나고 남은 대역의 중심을 찾아보세요.');
+  if(k==='gain')return pre+t('How many dB did '+fs(S.f)+' change?',fs(S.f)+'가 몇 dB 바뀌었는지 맞혀 보세요.');
+  return pre+t('Find the frequency of the tone. The 1 kHz reference can help.','들리는 사인파의 주파수를 찾아보세요. 1kHz 기준음과 비교해도 좋아요.');
+}
+function freeTxt(){
+  return{peak:t('Click a button to boost that band. Click it again to turn it off.','버튼을 누르면 그 대역이 부스트돼요. 같은 버튼을 다시 누르면 꺼져요.'),pass:t('Click a button to set the cutoff there. Choose low-pass or high-pass on the right.','버튼을 누르면 그 컷오프로 필터가 걸려요. 필터 종류는 로우패스와 하이패스 버튼으로 바꿔요.'),bp:t('Click a button to keep only that band. Click it again to turn it off.','버튼을 누르면 그 대역만 남아요. 같은 버튼을 다시 누르면 꺼져요.'),gain:t('Choose a gain to hear at 1 kHz.','1 kHz에 걸 게인을 골라 들어 보세요.'),sine:t('While playing, click a button to hear that frequency.','재생 중에 버튼을 누르면 그 주파수의 사인파가 나와요.')}[K()];
+}
+function desc(){
+  const k=K(),l=LVv(),v=opts()[S.a].v;
+  if(k==='peak')return fs(v)+' '+sgn(S.g)+' dB'+(l.g.length>1?(S.g>0?t(' boost',' 부스트'):t(' cut',' 컷')):'');
+  if(k==='pass')return FT(S.ft)+' '+fs(v);
+  if(k==='bp')return t('band-pass ','밴드패스 ')+fs(v);
+  if(k==='gain')return fs(S.f)+' '+sgn(v)+' dB';
+  return fs(v)+t(' tone',' 사인파');
+}
+function gapTxt(i){
+  const op=opts(),a=op[S.a].v,b=op[i].v;
+  if(K()==='gain'){const d=b-a,m=Math.abs(d);return t('Your answer ('+sgn(b)+' dB) was '+m+' dB too '+(d>0?'high.':'low.'),'고른 값('+sgn(b)+'dB)은 정답보다 '+m+'dB '+(d>0?'커요.':'작아요.'));}
+  const th=Math.round(Math.abs(Math.log2(b/a))*3),w=th%3===0,n=w?String(th/3):th+'/3';
+  return t('Your answer ('+fs(b)+') was '+n+(n==='1'||th<3?' octave':' octaves')+' too '+(b>a?'high.':'low.'),'고른 '+fs(b)+'는 정답보다 '+n+'옥타브 '+(b>a?'높아요.':'낮아요.'));
+}
+
+function hud(){
+  const ty=TYP(),l=LVv(),sine=ty.k==='sine';
+  $('hudL').textContent=(S.mode==='free'?t('Free listening','자유 듣기'):t('Question ','문제 ')+S.num)+' · '+ty.n+' · '+l.n+' · '+l.d;
+  const r=$('hudR');r.hidden=sine;r.textContent=S.eqOn?ty.ab:t('Original','원본');r.className='ab'+(S.eqOn?' on':'');
+  $('bB').textContent=ty.ab||'EQ';
+  $('bA').setAttribute('aria-pressed',String(!S.eqOn));$('bB').setAttribute('aria-pressed',String(S.eqOn));
+}
+function toggleAB(v){if(K()==='sine')return;S.eqOn=v===undefined?!S.eqOn:v;apply();hud();draw();}
+function score(){
+  const r=R();
+  $('sAcc').textContent=r.n?Math.round(r.ok/r.n*100)+'%':'–';
+  $('sStr').textContent=r.st;$('sStrL').textContent=t('Streak · best ','연속 정답 · 최고 ')+r.best;$('sN').textContent=r.n;
+}
+function renderTypes(){
+  $('types').innerHTML=TY.map((y,i)=>'<button class="tab" data-i="'+i+'" aria-pressed="'+(i===D.t)+'"><b>'+y.n+'</b><span>'+y.s+'</span></button>').join('');
+}
+function renderLv(){
+  const ty=TYP(),el=$('lv');
+  $('lvH').textContent=ty.n+t(' levels',' 단계');
+  el.style.setProperty('--c',ty.lv.length);
+  el.innerHTML=ty.lv.map((l,i)=>'<button class="chip" data-i="'+i+'" aria-pressed="'+(i===LI())+'"><b>'+l.n+'</b><span>'+l.d+'</span></button>').join('');
+}
+function buildPad(){
+  const op=opts(),n=op.length,p=$('pad');
+  p.style.setProperty('--c',n>9?7:n);
+  p.innerHTML=op.map((o,i)=>'<button class="cap" data-i="'+i+'" aria-label="'+o.lab+' '+o.u+'"><i style="background:'+o.c+'"></i>'+(n<=9?'<kbd>'+(i+1)+'</kbd>':'')+'<b>'+o.lab+'</b><small>'+o.u+'</small></button>').join('');
+  marks();
+}
+function marks(){
+  const q=S.mode==='quiz'&&S.ans;
+  document.querySelectorAll('#pad .cap').forEach((b,i)=>{
+    b.classList.toggle('ok',q&&i===S.a);
+    b.classList.toggle('no',q&&i===S.pick&&i!==S.a);
+    b.classList.toggle('sel',(S.mode==='free'||S.ans)&&i===S.aud);
+  });
+}
+function renderAcc(){
+  const ty=TYP(),l=LVv(),r=R(),op=opts();
+  $('accH').textContent=(ty.k==='gain'?t('Accuracy by gain','dB별 정답률'):t('Accuracy by band','대역별 정답률'))+' · '+ty.n+' · '+l.n;
+  if(!r.n){$('acc').innerHTML='<p class="note" style="margin:6px 0 0">'+t('No answers yet. After a few questions you will see here which ones you miss most.','아직 푼 문제가 없어요. 몇 문제 풀고 나면 어디를 자주 놓치는지 여기에 보여요.')+'</p>';return;}
+  $('acc').innerHTML=op.map(o=>{const v=r.b[String(o.v)]||[0,0],p=v[0]?Math.round(v[1]/v[0]*100):0;
+    return'<div class="row"><b>'+o.lab+'<small>'+o.u+'</small></b><div class="tr"><i style="width:'+p+'%;background:'+o.c+'"></i></div><span>'+(v[0]?v[1]+'/'+v[0]:'–')+'</span></div>';}).join('');
+}
+function segs(){
+  const isF=D.src==='file'&&!!fbuf,k=K();
+  $('sP').setAttribute('aria-pressed',String(!isF));$('sF').setAttribute('aria-pressed',String(isF));
+  $('mQ').setAttribute('aria-pressed',String(S.mode==='quiz'));$('mF').setAttribute('aria-pressed',String(S.mode==='free'));
+  $('bFile').hidden=!fbuf;
+  $('abSeg').hidden=k==='sine';
+  $('ftSeg').hidden=!(S.mode==='free'&&k==='pass');
+  document.querySelectorAll('#ftSeg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ft===S.freeFt)));
+}
+function newQ(){
+  const l=LVv(),k=K(),op=opts();let i;
+  do{i=Math.floor(Math.random()*op.length)}while(op.length>1&&i===S.a);
+  S.a=i;S.ft='peaking';S.g=0;S.f=op[i].v;
+  if(k==='peak')S.g=any(l.g);
+  else if(k==='pass')S.ft=any(l.ft);
+  else if(k==='bp')S.ft='bandpass';
+  else if(k==='gain')S.f=any(l.b);
+  S.ans=false;S.pick=-1;S.aud=-1;S.eqOn=true;
+  $('bNext').hidden=true;$('fb').textContent=promptTxt();
+  segs();apply();marks();hud();draw();
+}
+function next(){S.num++;newQ();}
+function freeReset(){
+  S.aud=-1;S.eqOn=false;$('bNext').hidden=true;$('fb').textContent=freeTxt();
+  segs();apply();marks();hud();draw();
+}
+function choose(i){
+  const op=opts();if(i<0||i>=op.length)return;
+  if(S.mode==='free'){S.aud=S.aud===i?-1:i;S.eqOn=S.aud>=0;apply();marks();hud();draw();return;}
+  if(S.ans){S.aud=i;S.eqOn=true;apply();marks();hud();draw();return;}
+  S.ans=true;S.pick=i;S.aud=S.a;
+  const r=R(),key=String(op[S.a].v),ok=i===S.a;
+  r.n++;const bs=r.b[key]||(r.b[key]=[0,0]);bs[0]++;
+  if(ok){r.ok++;bs[1]++;r.st++;r.best=Math.max(r.best,r.st);}else r.st=0;
+  save();
+  $('fb').innerHTML=ok?'<span class="y">'+t('Correct','정답')+'</span> '+desc():'<span class="n">'+t('Not quite.','아쉬워요')+'</span> '+t('The answer is ','정답은 ')+desc()+'. '+gapTxt(i)+t(' Click other buttons to compare.',' 다른 버튼을 눌러 비교해 들어 보세요.');
+  $('bNext').hidden=false;S.eqOn=true;
+  apply();marks();hud();score();renderAcc();draw();
+}
+function setMode(m){S.mode=m;if(m==='quiz')newQ();else freeReset();}
+function switchTo(fn){
+  const was=S.playing;if(was)stop();
+  fn();S.a=-1;fKey='';S.center=null;
+  renderTypes();renderLv();buildPad();score();renderAcc();
+  if(S.mode==='quiz')newQ();else freeReset();
+  if(was)setTimeout(play,90);
+}
+
+function stages(sp){
+  if(sp.ft==='peaking')return[['peaking',sp.f,sp.q,sp.g]];
+  if(sp.ft==='bandpass')return[['bandpass',sp.f,sp.q*0.6436,0],['bandpass',sp.f,sp.q*0.6436,0]];
+  return[[sp.ft,sp.f,0.5412,0],[sp.ft,sp.f,1.3066,0]];
+}
+function bq(type,f0,q,g,f){
+  const sr=48000,w0=2*Math.PI*f0/sr,cw=Math.cos(w0),al=Math.sin(w0)/(2*q);
+  let b0,b1,b2,a0=1+al,a1=-2*cw,a2=1-al;
+  if(type==='peaking'){const A=Math.pow(10,g/40);b0=1+al*A;b1=-2*cw;b2=1-al*A;a0=1+al/A;a2=1-al/A;}
+  else if(type==='lowpass'){b0=(1-cw)/2;b1=1-cw;b2=b0;}
+  else if(type==='highpass'){b0=(1+cw)/2;b1=-(1+cw);b2=b0;}
+  else{b0=al;b1=0;b2=-al;}
+  const w=2*Math.PI*f/sr,c1=Math.cos(w),s1=Math.sin(w),c2=Math.cos(2*w),s2=Math.sin(2*w);
+  const nr=b0+b1*c1+b2*c2,ni=-(b1*s1+b2*s2),dr=a0+a1*c1+a2*c2,di=-(a1*s1+a2*s2);
+  return 10*Math.log10((nr*nr+ni*ni)/(dr*dr+di*di)+1e-30);
+}
+const magdB=(sp,f)=>stages(sp).reduce((s,x)=>s+bq(x[0],x[1],x[2],x[3],f),0);
+
+function draw(){
+  const cv=$('cv'),dpr=window.devicePixelRatio||1,W=cv.clientWidth,H=cv.clientHeight;
+  if(!W||!H)return;
+  if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
+  const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
+  const k=K(),l=LVv(),op=opts(),ml=W<520?30:40,mr=12,mt=46,mb=26,pw=W-ml-mr,ph=H-mt-mb;
+  const rg=(k==='pass'||k==='bp')?[6,-36,[0,-12,-24]]:[15,-15,[-12,-6,0,6,12]];
+  const X=f=>ml+Math.log(f/20)/Math.log(1000)*pw,Y=d=>mt+(rg[0]-Math.max(rg[1],Math.min(rg[0],d)))/(rg[0]-rg[1])*ph,Fx=px=>20*Math.pow(1000,px/pw);
+  x.lineWidth=1;x.textBaseline='middle';x.font='500 13px "Barlow Condensed",sans-serif';
+  [20,50,100,200,500,1000,2000,5000,10000,20000].forEach(f=>{const p=Math.round(X(f))+0.5;x.strokeStyle='rgba(255,255,255,0.07)';x.beginPath();x.moveTo(p,mt);x.lineTo(p,mt+ph);x.stroke();});
+  x.fillStyle='rgba(255,255,255,0.5)';x.textAlign='center';
+  (W<520?[100,1000,10000]:[50,100,200,500,1000,2000,5000,10000]).forEach(f=>x.fillText(f<1000?String(f):(f/1000)+'k',X(f),H-12));
+  rg[2].forEach(d=>{const p=Math.round(Y(d))+0.5;x.strokeStyle=d===0?'rgba(255,255,255,0.24)':'rgba(255,255,255,0.07)';x.beginPath();x.moveTo(ml,p);x.lineTo(ml+pw,p);x.stroke();if(k!=='sine'){x.textAlign='right';x.fillStyle='rgba(255,255,255,0.5)';x.fillText((d>0?'+':'')+d,ml-6,p);}});
+  if(k!=='gain')l.b.forEach(f=>{x.fillStyle=col(f);x.fillRect(X(f)-1.5,mt+ph-6,3,6);});
+  const reveal=S.mode==='free'||S.ans;
+  const vline=(f,c,dash,txt,ty)=>{const p=Math.round(X(f))+0.5;x.setLineDash(dash?[4,4]:[]);x.strokeStyle=c;x.lineWidth=dash?1:2.5;x.beginPath();x.moveTo(p,mt);x.lineTo(p,mt+ph);x.stroke();x.setLineDash([]);x.lineWidth=1;
+    if(txt){x.font='600 15px "IBM Plex Sans KR",sans-serif';x.fillStyle=c;x.textAlign='center';x.fillText(txt,Math.max(ml+56,Math.min(ml+pw-56,p)),ty);}};
+  if(k==='gain'){const gf=S.mode==='free'?1000:S.f;vline(gf,'rgba(255,255,255,0.4)',true,fs(gf),mt+ph-16);}
+  if(!reveal){
+    x.textAlign='center';x.fillStyle='rgba(255,255,255,0.16)';x.font='600 '+Math.round(Math.min(ph*0.72,150))+'px "Barlow Condensed",sans-serif';
+    x.fillText('?',ml+pw/2,mt+ph/2+4);return;
+  }
+  const YOU=t('You','고른 곳'),ANS=t('Answer ','정답 ');
+  if(k==='sine'){
+    if(S.mode==='free'){if(S.aud>=0)vline(op[S.aud].v,'#ffffff',false,fs(op[S.aud].v),mt+12);}
+    else{
+      if(S.pick!==S.a)vline(op[S.pick].v,'rgba(255,255,255,0.6)',true,YOU,mt+ph-16);
+      if(S.aud>=0&&S.aud!==S.a)vline(op[S.aud].v,'#ffffff',false,t('Playing','재생 중'),mt+36);
+      vline(op[S.a].v,'#ff4d55',false,ANS+fs(op[S.a].v),mt+12);
+    }
+    return;
+  }
+  if(S.playing&&an){
+    an.getFloatFrequencyData(spO);anIn.getFloatFrequencyData(spI);
+    const bw=ac.sampleRate/an.fftSize,n=spO.length;
+    const agg=(buf,a1,a2)=>{const a=Math.floor(a1/bw),b=Math.max(a+1,Math.ceil(a2/bw));let p=0,c=0;for(let j=a;j<b&&j<n;j++){p+=Math.pow(10,buf[j]/10);c++;}return 10*Math.log10(p/Math.max(c,1)+1e-20);};
+    const mid=[],pts=[];
+    for(let px=0;px<=pw;px+=2){const a1=Fx(px),a2=Fx(px+2),fc=Math.sqrt(a1*a2),tl=3*Math.log2(fc/1000);pts.push([ml+px,agg(spO,a1,a2)+tl]);if(fc>100&&fc<10000)mid.push(agg(spI,a1,a2)+tl);}
+    mid.sort((u,w)=>u-w);const c=mid[mid.length>>1];
+    if(isFinite(c)&&c>-150){
+      S.center=S.center==null?c:S.center*0.85+c*0.15;
+      const sp=spec(),off=vol+(S.eqOn&&sp&&sp.mk?sp.mk:0);
+      x.beginPath();pts.forEach((q,i)=>{const py=Y(q[1]-S.center-off);i?x.lineTo(q[0],py):x.moveTo(q[0],py);});
+      x.strokeStyle='rgba(255,255,255,0.32)';x.stroke();x.lineTo(ml+pw,mt+ph);x.lineTo(ml,mt+ph);x.closePath();x.fillStyle='rgba(255,255,255,0.06)';x.fill();
+    }
+  }
+  const toBottom=k==='pass'||k==='bp';
+  const curve=(sp,stroke,fill,dash)=>{
+    x.beginPath();for(let px=0;px<=pw;px+=2){const py=Y(magdB(sp,Fx(px)));px?x.lineTo(ml+px,py):x.moveTo(ml,py);}
+    x.setLineDash(dash?[6,5]:[]);x.strokeStyle=stroke;x.lineWidth=2.5;x.stroke();x.setLineDash([]);x.lineWidth=1;
+    if(fill){const yb=toBottom?mt+ph:Y(0);x.lineTo(ml+pw,yb);x.lineTo(ml,yb);x.closePath();x.fillStyle=fill;x.fill();}
+  };
+  const tag=(sp,txt,c)=>{const d=sp.ft==='peaking'?sp.g:magdB(sp,sp.f);x.font='600 15px "IBM Plex Sans KR",sans-serif';x.textAlign='center';x.fillStyle=c;
+    x.fillText(txt,Math.max(ml+60,Math.min(ml+pw-60,X(sp.f))),Math.max(mt+8,Math.min(mt+ph-14,Y(d)+(d>=0||toBottom?-14:14))));};
+  x.globalAlpha=S.eqOn?1:0.4;
+  if(S.mode==='free'){
+    const sp=spec();if(sp){curve(sp,'#ffffff','rgba(255,255,255,0.12)',false);tag(sp,k==='gain'?sgn(sp.g)+' dB':fs(sp.f),'#ffffff');}
+  }else{
+    const tr=build(S.a,false);
+    if(S.pick!==S.a){
+      x.setLineDash([4,4]);x.strokeStyle='rgba(255,255,255,0.55)';x.beginPath();
+      x.font='500 13px "IBM Plex Sans KR",sans-serif';x.fillStyle='rgba(255,255,255,0.7)';
+      if(k==='gain'){const p=Math.round(Y(op[S.pick].v))+0.5;x.moveTo(ml,p);x.lineTo(ml+pw,p);x.stroke();x.textAlign='right';x.fillText(t('You','고른 값'),ml+pw-6,p+(op[S.pick].v>=0?-10:10));}
+      else{const p=Math.round(X(op[S.pick].v))+0.5;x.moveTo(p,mt);x.lineTo(p,mt+ph);x.stroke();x.textAlign='center';x.fillText(YOU,Math.max(ml+26,Math.min(ml+pw-26,p)),toBottom||S.g>=0?mt+ph-16:mt+10);}
+      x.setLineDash([]);
+    }
+    if(S.aud>=0&&S.aud!==S.a)curve(build(S.aud,false),'rgba(255,255,255,0.85)',null,true);
+    curve(tr,'#ff4d55','rgba(255,77,85,0.18)',false);
+    tag(tr,ANS+(k==='gain'?sgn(tr.g)+' dB':fs(tr.f)),'#ff8a90');
+  }
+  x.globalAlpha=1;
+}
+
+$('bPlay').onclick=play;
+$('bA').onclick=()=>toggleAB(false);
+$('bB').onclick=()=>toggleAB(true);
+$('bNext').onclick=next;
+$('bRef').onclick=async()=>{
+  ensure();try{await ac.resume()}catch(e){}
+  const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime,a=dbg(vol)*0.15;
+  o.frequency.value=1000;g.gain.setValueAtTime(0,n);g.gain.linearRampToValueAtTime(a,n+0.02);g.gain.setValueAtTime(a,n+1);g.gain.linearRampToValueAtTime(0,n+1.1);
+  o.connect(g);g.connect(lim);o.start(n);o.stop(n+1.15);
+};
+$('vol').oninput=e=>{vol=+e.target.value;$('volT').textContent=vol+' dB';if(ac&&S.playing)mg.gain.setTargetAtTime(dbg(vol),ac.currentTime,0.02);};
+$('pad').addEventListener('click',e=>{const b=e.target.closest('.cap');if(b)choose(+b.dataset.i);});
+$('types').addEventListener('click',e=>{const b=e.target.closest('.tab');if(!b||+b.dataset.i===D.t)return;switchTo(()=>{D.t=+b.dataset.i;save();});});
+$('lv').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b)return;switchTo(()=>{D.l[TYP().id]=+b.dataset.i;save();});});
+$('ftSeg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.freeFt=b.dataset.ft;segs();apply();draw();});
+$('mQ').onclick=()=>setMode('quiz');
+$('mF').onclick=()=>setMode('free');
+$('sP').onclick=()=>{D.src='pink';segs();restart();};
+$('sF').onclick=()=>{if(fbuf){D.src='file';segs();restart();}else $('file').click();};
+$('bFile').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+  const f=e.target.files&&e.target.files[0];if(!f)return;
+  ensure();$('fname').textContent=t('Loading…','불러오는 중…');
+  try{
+    const buf=await ac.decodeAudioData(await f.arrayBuffer());
+    let s=0,n=0;for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<d.length;i+=4){s+=d[i]*d[i];n++;}}
+    const k=n&&s>0?0.1/Math.sqrt(s/n):1;for(let c=0;c<buf.numberOfChannels;c++){const d=buf.getChannelData(c);for(let i=0;i<d.length;i++)d[i]*=k;}
+    fbuf=buf;D.src='file';
+    $('fname').textContent=f.name+' · '+t(Math.round(buf.duration)+' s, looped',Math.round(buf.duration)+'초 반복 재생');
+    segs();restart();
+  }catch(err){$('fname').textContent=t('This file could not be opened. Try another audio file.','이 파일은 열 수 없어요. 다른 오디오 파일로 해 보세요.');}
+  e.target.value='';
+};
+$('bReset').onclick=(()=>{const lab=()=>t('Clear this level','이 단계 기록 지우기');let armed=0,tm=0;$('bReset').textContent=lab();return()=>{
+  const b=$('bReset');
+  if(!armed){armed=1;b.textContent=t('Click again to clear','한 번 더 누르면 지워요');tm=setTimeout(()=>{armed=0;b.textContent=lab();},3000);return;}
+  clearTimeout(tm);armed=0;b.textContent=lab();
+  D.lv[sk()]={n:0,ok:0,st:0,best:0,b:{}};save();score();renderAcc();
+};})();
+document.addEventListener('keydown',e=>{
+  const g=e.target;
+  if(e.metaKey||e.ctrlKey||e.altKey)return;
+  if(g&&g.tagName==='INPUT'&&g.type!=='range')return;
+  if(e.key===' '){if(g&&g.type==='range')return;e.preventDefault();toggleAB();return;}
+  if(e.key==='Enter'&&S.mode==='quiz'&&S.ans){e.preventDefault();next();return;}
+  if(/^[1-9]$/.test(e.key)){const i=+e.key-1,n=opts().length;if(n<=9&&i<n){e.preventDefault();choose(i);}return;}
+  if(e.key==='p'||e.key==='P'){e.preventDefault();play();}
+});
+document.addEventListener('keyup',e=>{if(e.key===' '&&e.target&&e.target.tagName==='BUTTON')e.preventDefault();},true);
+new ResizeObserver(()=>draw()).observe($('scr'));
+playTxt();renderTypes();renderLv();buildPad();score();renderAcc();newQ();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(draw);
+}
+</script>
+</body>
+</html>

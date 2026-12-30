@@ -107,6 +107,9 @@ kbd{font:600 14px/1 var(--num);padding:3px 6px;border:1px solid var(--line);bord
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
 /* look */
+.up{border-color:var(--ok);color:var(--ok);font-weight:600}
+.cap:disabled{opacity:.28;cursor:default}
+
 :root{--bg:light-dark(#f5f6f8,#0f1013);--pan:light-dark(#ffffff,#191b1f);--sub:light-dark(#eef0f3,#23262b)}
 body::before{content:"";display:block;height:5px;background:linear-gradient(90deg,#ffab4d,#ff5a62 30%,#b58cff 50%,#5aa2ff 70%,#4fd08a)}
 .band{padding-block:clamp(16px,2.2vw,28px)}
@@ -161,6 +164,8 @@ body::before{content:"";display:block;height:5px;background:linear-gradient(90de
 <div class="pad" id="pad" style="--c:7"></div>
 <div class="fbr"><div id="fb" aria-live="polite"></div>
 <div class="seg" id="ftSeg" role="group" hidden><button data-ft="lowpass" aria-pressed="true" data-ko="로우패스">Low-pass</button><button data-ft="highpass" aria-pressed="false" data-ko="하이패스">High-pass</button></div>
+<button class="btn" id="bHint" data-ko="힌트">Hint</button>
+<button class="btn up" id="bUp" hidden></button>
 <button class="btn play" id="bNext" hidden data-ko="다음 문제">Next question</button></div>
 </div></main>
 
@@ -168,6 +173,7 @@ body::before{content:"";display:block;height:5px;background:linear-gradient(90de
 <div class="card"><h2 id="lvH"></h2><div class="lv" id="lv"></div></div>
 <div class="side card">
 <div><h3 data-ko="모드">Mode</h3><div class="seg" role="group"><button id="mQ" aria-pressed="true" data-ko="퀴즈">Quiz</button><button id="mF" aria-pressed="false" data-ko="자유 듣기">Free listening</button></div></div>
+<div id="qBox"><h3 data-ko="문제">Questions</h3><div class="seg" role="group"><button id="qR" data-ko="골고루">Mixed</button><button id="qW" data-ko="약한 곳 위주">Weak spots</button></div><div class="fname" id="qNote"></div></div>
 <div><h3 data-ko="소리">Sound</h3><div class="seg" role="group"><button id="sP" aria-pressed="true" data-ko="핑크 노이즈">Pink noise</button><button id="sF" aria-pressed="false" data-ko="내 오디오 파일">My audio file</button></div><input type="file" id="file" accept="audio/*" hidden>
 <div class="fname"><span id="fname" data-ko="잘 아는 음악을 올리면 실전 감각에 더 가까워요.">Music you know well feels closer to real mixing work.</span><button class="btn" id="bFile" hidden data-ko="다른 파일">Another file</button></div></div>
 </div>
@@ -179,7 +185,8 @@ body::before{content:"";display:block;height:5px;background:linear-gradient(90de
 <li data-ko="재생을 누르고 <kbd>Space</kbd>로 원본과 처리된 소리를 번갈아 들어요.">Press Play, then use <kbd>Space</kbd> to switch between the original and the processed sound.</li>
 <li data-ko="답 버튼을 누르거나 숫자 키 <kbd>1</kbd>–<kbd>9</kbd>를 눌러요.">Click an answer or press a number key, <kbd>1</kbd>–<kbd>9</kbd>.</li>
 <li data-ko="답을 고른 뒤에는 다른 버튼을 눌러 정답과 비교해 들을 수 있어요. <kbd>Enter</kbd>는 다음 문제, <kbd>P</kbd>는 재생과 정지예요.">After answering, click other buttons to compare them with the correct one. <kbd>Enter</kbd> goes to the next question and <kbd>P</kbd> plays or stops.</li>
-<li data-ko="한 단계에서 정답률 80%를 넘기면 다음 단계로 올라가 보세요.">Move up a level once your accuracy passes 80%.</li>
+<li data-ko="어려우면 힌트(<kbd>H</kbd>)를 눌러 보기를 반으로 줄이세요. 힌트를 쓴 문제는 점수에 넣지 않아요.">Stuck? Press Hint (<kbd>H</kbd>) to remove half of the choices. Questions with a hint are not scored.</li>
+<li data-ko="최근 10문제 중 8문제를 맞히면 다음 단계로 가는 버튼이 나와요.">Get 8 of your last 10 right and a button to the next level appears.</li>
 </ol>
 <dl class="kinds">
 <dt data-ko="부스트/컷">Boost / Cut</dt><dd data-ko="넓게 올리거나 깎은 대역 찾기">Find the band that was raised or lowered</dd>
@@ -251,14 +258,14 @@ const col=f=>f<250?'#a8703f':f<1000?'#3a78db':f<4000?'#2e9d5b':'#e0353d';
 const dbg=d=>Math.pow(10,d/20);
 const any=a=>a[Math.floor(Math.random()*a.length)];
 
-let D={t:0,l:{},lv:{},src:'pink'};
+let D={t:0,l:{},lv:{},w:false,src:'pink'};
 try{
   const s=JSON.parse(localStorage.getItem('eq-ear-v2')||'null');
-  if(s&&s.lv&&typeof s.lv==='object'){D.t=+s.t||0;D.l=s.l&&typeof s.l==='object'?s.l:{};D.lv=s.lv;}
+  if(s&&s.lv&&typeof s.lv==='object'){D.t=+s.t||0;D.l=s.l&&typeof s.l==='object'?s.l:{};D.lv=s.lv;D.w=!!s.w;}
 }catch(e){}
 if(!(D.t>=0&&D.t<TY.length))D.t=0;
 TY.forEach(ty=>{const v=+D.l[ty.id]||0;D.l[ty.id]=v>=0&&v<ty.lv.length?v:0;});
-const save=()=>{try{localStorage.setItem('eq-ear-v2',JSON.stringify({t:D.t,l:D.l,lv:D.lv}))}catch(e){}};
+const save=()=>{try{localStorage.setItem('eq-ear-v2',JSON.stringify({t:D.t,l:D.l,lv:D.lv,w:D.w}))}catch(e){}};
 const TYP=()=>TY[D.t];
 const K=()=>TYP().k;
 const LI=()=>D.l[TYP().id];
@@ -266,7 +273,7 @@ const LVv=()=>TYP().lv[LI()];
 const opts=()=>{const l=LVv();return l.o?l.o.map(v=>({v,lab:sgn(v),u:'dB',c:v>0?'#e0353d':'#3a78db'})):l.b.map(f=>({v:f,lab:fl(f),u:fu(f),c:col(f)}));};
 const sk=()=>TYP().id+':'+LI();
 const R=()=>D.lv[sk()]||(D.lv[sk()]={n:0,ok:0,st:0,best:0,b:{}});
-const S={mode:'quiz',a:-1,f:1000,g:0,ft:'peaking',ans:false,pick:-1,aud:-1,num:1,eqOn:true,playing:false,freeFt:'lowpass',center:null};
+const S={mode:'quiz',a:-1,f:1000,g:0,ft:'peaking',ans:false,pick:-1,aud:-1,num:1,eqOn:true,playing:false,freeFt:'lowpass',center:null,rec:{},lastF:0,hid:new Set()};
 let ac=null,inG,dry,wet,f1,f2,mix,mg,lim,an,anIn,oscG,osc=null,src=null,nb=null,fbuf=null,vol=-14,raf=0,fKey='',pend=0,spO=null,spI=null;
 
 function build(i,free){
@@ -417,6 +424,7 @@ function marks(){
   document.querySelectorAll('#pad .cap').forEach((b,i)=>{
     b.classList.toggle('ok',q&&i===S.a);
     b.classList.toggle('no',q&&i===S.pick&&i!==S.a);
+    b.disabled=S.mode==='quiz'&&!S.ans&&S.hid.has(i);
     b.classList.toggle('sel',(S.mode==='free'||S.ans)&&i===S.aud);
   });
 }
@@ -432,44 +440,72 @@ function segs(){
   $('sP').setAttribute('aria-pressed',String(!isF));$('sF').setAttribute('aria-pressed',String(isF));
   $('mQ').setAttribute('aria-pressed',String(S.mode==='quiz'));$('mF').setAttribute('aria-pressed',String(S.mode==='free'));
   $('bFile').hidden=!fbuf;
+  $('qBox').hidden=S.mode!=='quiz';$('qR').setAttribute('aria-pressed',String(!D.w));$('qW').setAttribute('aria-pressed',String(D.w));
+  $('qNote').textContent=D.w?t('Answers you miss come up more often.','자주 틀리는 답이 더 많이 나와요.'):t('Recent answers do not repeat for a while.','최근에 나온 답은 한동안 다시 안 나와요.');
   $('abSeg').hidden=k==='sine';
   $('ftSeg').hidden=!(S.mode==='free'&&k==='pass');
   document.querySelectorAll('#ftSeg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.ft===S.freeFt)));
 }
+/* recent answers stay out for a while: half of the choices in mixed mode, a third in weak-spot mode */
+function pickQ(op){
+  const n=op.length,rec=S.rec[sk()]||(S.rec[sk()]=[]),keep=Math.max(1,Math.floor(n/(D.w?3:2)));
+  const out=new Set(rec.slice(-keep)),b=R().b;
+  const pool=op.map((o,i)=>{const v=b[String(o.v)]||[0,0];return{i,w:D.w?0.2+(v[0]-v[1]+0.5)/(v[0]+1):1};}).filter(o=>!out.has(o.i));
+  let x=Math.random()*pool.reduce((s,o)=>s+o.w,0),i=pool[pool.length-1].i;
+  for(const o of pool){x-=o.w;if(x<=0){i=o.i;break;}}
+  rec.push(i);if(rec.length>30)rec.shift();
+  return i;
+}
+function hint(){
+  if(S.mode!=='quiz'||S.ans||S.hid.size)return;
+  const bad=opts().map((o,i)=>i).filter(i=>i!==S.a);
+  for(let i=bad.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bad[i],bad[j]]=[bad[j],bad[i]];}
+  S.hid=new Set(bad.slice(0,Math.floor((bad.length+1)/2)));
+  $('bHint').hidden=true;marks();
+}
+function levelUp(){if(LI()+1<TYP().lv.length)switchTo(()=>{D.l[TYP().id]=LI()+1;save();});}
 function newQ(){
-  const l=LVv(),k=K(),op=opts();let i;
-  do{i=Math.floor(Math.random()*op.length)}while(op.length>1&&i===S.a);
-  S.a=i;S.ft='peaking';S.g=0;S.f=op[i].v;
+  const l=LVv(),k=K(),op=opts(),i=pickQ(op);
+  S.a=i;S.hid=new Set();S.ft='peaking';S.g=0;S.f=op[i].v;
   if(k==='peak')S.g=any(l.g);
   else if(k==='pass')S.ft=any(l.ft);
   else if(k==='bp')S.ft='bandpass';
-  else if(k==='gain')S.f=any(l.b);
+  else if(k==='gain'){S.f=any(l.b.filter(f=>f!==S.lastF));S.lastF=S.f;}
   S.ans=false;S.pick=-1;S.aud=-1;S.eqOn=true;
-  $('bNext').hidden=true;$('fb').textContent=promptTxt();
+  $('bNext').hidden=true;$('bUp').hidden=true;$('bHint').hidden=false;$('fb').textContent=promptTxt();
   segs();apply();marks();hud();draw();
 }
 function next(){S.num++;newQ();}
 function freeReset(){
-  S.aud=-1;S.eqOn=false;$('bNext').hidden=true;$('fb').textContent=freeTxt();
+  S.aud=-1;S.eqOn=false;S.hid=new Set();$('bNext').hidden=true;$('bUp').hidden=true;$('bHint').hidden=true;$('fb').textContent=freeTxt();
   segs();apply();marks();hud();draw();
 }
 function choose(i){
   const op=opts();if(i<0||i>=op.length)return;
   if(S.mode==='free'){S.aud=S.aud===i?-1:i;S.eqOn=S.aud>=0;apply();marks();hud();draw();return;}
   if(S.ans){S.aud=i;S.eqOn=true;apply();marks();hud();draw();return;}
+  if(S.hid.has(i))return;
+  const helped=S.hid.size>0;
   S.ans=true;S.pick=i;S.aud=S.a;
   const r=R(),key=String(op[S.a].v),ok=i===S.a;
-  r.n++;const bs=r.b[key]||(r.b[key]=[0,0]);bs[0]++;
-  if(ok){r.ok++;bs[1]++;r.st++;r.best=Math.max(r.best,r.st);}else r.st=0;
-  save();
+  if(!helped){
+    r.n++;const bs=r.b[key]||(r.b[key]=[0,0]);bs[0]++;
+    if(ok){r.ok++;bs[1]++;r.st++;r.best=Math.max(r.best,r.st);}else r.st=0;
+    r.h=(Array.isArray(r.h)?r.h:[]).concat(ok?1:0).slice(-10);
+    save();
+  }
   $('fb').innerHTML=ok?'<span class="y">'+t('Correct','정답')+'</span> '+desc():'<span class="n">'+t('Not quite.','아쉬워요')+'</span> '+t('The answer is ','정답은 ')+desc()+'. '+gapTxt(i)+t(' Click other buttons to compare.',' 다른 버튼을 눌러 비교해 들어 보세요.');
+  if(helped)$('fb').insertAdjacentText('beforeend',t(' (Hint used, not scored)',' (힌트를 써서 점수에 넣지 않았어요)'));
+  const h=r.h||[],up=h.length===10&&h.reduce((x,y)=>x+y,0)>=8&&LI()+1<TYP().lv.length;
+  $('bUp').hidden=!up;if(up)$('bUp').textContent=t('Go to level '+(LI()+2),(LI()+2)+'단계로 가기');
+  $('bHint').hidden=true;
   $('bNext').hidden=false;S.eqOn=true;
   apply();marks();hud();score();renderAcc();draw();
 }
 function setMode(m){S.mode=m;if(m==='quiz')newQ();else freeReset();}
 function switchTo(fn){
   const was=S.playing;if(was)stop();
-  fn();S.a=-1;fKey='';S.center=null;
+  fn();S.a=-1;S.hid=new Set();fKey='';S.center=null;
   renderTypes();renderLv();buildPad();score();renderAcc();
   if(S.mode==='quiz')newQ();else freeReset();
   if(was)setTimeout(play,90);
@@ -570,6 +606,8 @@ $('bPlay').onclick=play;
 $('bA').onclick=()=>toggleAB(false);
 $('bB').onclick=()=>toggleAB(true);
 $('bNext').onclick=next;
+$('bHint').onclick=hint;$('bUp').onclick=levelUp;
+$('qR').onclick=()=>{D.w=false;save();segs();};$('qW').onclick=()=>{D.w=true;save();segs();};
 $('bRef').onclick=async()=>{
   ensure();try{await ac.resume()}catch(e){}
   const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime,a=dbg(vol)*0.15;
@@ -612,6 +650,7 @@ document.addEventListener('keydown',e=>{
   if(e.key===' '){if(g&&g.type==='range')return;e.preventDefault();toggleAB();return;}
   if(e.key==='Enter'&&S.mode==='quiz'&&S.ans){e.preventDefault();next();return;}
   if(/^[1-9]$/.test(e.key)){const i=+e.key-1,n=opts().length;if(n<=9&&i<n){e.preventDefault();choose(i);}return;}
+  if(e.key==='h'||e.key==='H'){e.preventDefault();hint();return;}
   if(e.key==='p'||e.key==='P'){e.preventDefault();play();}
 });
 document.addEventListener('keyup',e=>{if(e.key===' '&&e.target&&e.target.tagName==='BUTTON')e.preventDefault();},true);

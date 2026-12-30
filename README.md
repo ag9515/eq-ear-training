@@ -26,7 +26,14 @@ Each exercise has two to five levels, from octave bands up to 1/3-octave bands. 
 | `Space` | Switch between original and processed |
 | `1`–`9` | Answer |
 | `Enter` | Next question |
+| `H` | Hint: removes half of the choices, not scored |
 | `P` | Play or stop |
+
+## Practice helpers
+
+- **Mixed** questions keep recent answers out for a while, so the same one does not come back right away.
+- **Weak spots** brings up the answers you miss more often.
+- Get 8 of your last 10 right and a button to the next level appears.
 
 Your scores and audio files stay on your device.
 

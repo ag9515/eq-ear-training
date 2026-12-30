@@ -1,4 +1,4 @@
-# EQ Ear Training
+# Im EQ Training
 
 Free EQ ear training that runs in your browser. No install, no sign-up.
 

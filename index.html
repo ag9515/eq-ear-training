@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>EQ Ear Training</title>
+<title>Im EQ Training</title>
 <meta name="description" content="Free EQ ear training in your browser. Hear boosts, cuts, filters, resonances and sine tones, and guess the frequency. No install, no sign-up.">
-<meta property="og:title" content="EQ Ear Training">
+<meta property="og:title" content="Im EQ Training">
 <meta property="og:description" content="Free EQ ear training in your browser. No install, no sign-up.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2315171b'/%3E%3Cpath d='M8 42H20C27 42 27 16 32 16S37 42 44 42H56' fill='none' stroke='%23ff4d55' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -105,11 +105,44 @@ kbd{font:600 14px/1 var(--num);padding:3px 6px;border:1px solid var(--line);bord
 .foot{color:var(--mut);font-size:14px}
 .foot a{color:inherit}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+/* look */
+:root{--bg:light-dark(#f5f6f8,#0f1013);--pan:light-dark(#ffffff,#191b1f);--sub:light-dark(#eef0f3,#23262b)}
+body::before{content:"";display:block;height:5px;background:linear-gradient(90deg,#ffab4d,#ff5a62 30%,#b58cff 50%,#5aa2ff 70%,#4fd08a)}
+.band{padding-block:clamp(16px,2.2vw,28px)}
+.brand{display:flex;align-items:center;gap:14px}
+.brand svg{flex:none}
+.top p{margin:8px 0 0}
+.top .seg button{min-height:36px;padding:0 12px;font-size:14px}
+.score{gap:32px}
+#sAcc{color:color-mix(in srgb,var(--acc) 75%,var(--ink))}
+.tab{position:relative;padding:12px 12px 10px;overflow:hidden}
+.tab i{position:absolute;inset:0 0 auto;height:4px;background:var(--c1)}
+.tab[aria-pressed=true]{background:var(--c1);border-color:var(--c1);color:#fff}
+.tab[aria-pressed=true] span{color:rgba(255,255,255,.86)}
+.play{background:var(--acc);border-color:var(--acc);color:#fff}
+#bPlay{min-width:104px;justify-content:center;font-weight:600}
+.cap{background:color-mix(in srgb,var(--bc) 9%,var(--pan));border-color:color-mix(in srgb,var(--bc) 32%,var(--line));padding:14px 2px 12px}
+.cap::after{content:"";position:absolute;left:0;right:0;bottom:0;height:4px;border-radius:0 0 9px 9px;background:var(--bc)}
+.cap.sel{background:color-mix(in srgb,var(--bc) 26%,var(--pan))}
+.cap.ok{background:color-mix(in srgb,var(--ok) 20%,var(--pan))}
+.cap.ok::after,.cap.no::after{display:none}
+.card{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:clamp(16px,2vw,24px)}
+.card .btn,.card .seg,.card .chip,.tr{background:var(--sub)}
+.opt,.st{border-top:0;padding-top:0;gap:16px;align-items:start}
+.opt{align-items:stretch}
+.chip[aria-pressed=true]{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,var(--pan))}
+.card .seg button[aria-pressed=true]{background:var(--acc);color:#fff}
+.help summary{font-size:20px;font-weight:600;line-height:1.2;cursor:pointer}
+.help[open] summary{margin-bottom:14px}
+.vol input{accent-color:var(--acc)}
+.foot{padding-bottom:28px}
+@media(max-width:600px){.brand svg{width:42px;height:42px}.score{gap:26px}}
 </style>
 </head>
 <body>
 <header class="band" style="padding-bottom:0"><div class="wrap top">
-<div><h1 data-ko="EQ 귀 훈련">EQ Ear Training</h1><p data-ko="여섯 가지 방식으로 주파수를 듣는 귀를 길러요.">Six exercises to train your ear for frequencies.</p></div>
+<div><div class="brand"><svg viewBox="0 0 64 64" width="52" height="52" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#15171b"/><defs><linearGradient id="lg" x1="0" x2="1"><stop offset="0" stop-color="#ffab4d"/><stop offset=".35" stop-color="#ff5a62"/><stop offset=".7" stop-color="#5aa2ff"/><stop offset="1" stop-color="#4fd08a"/></linearGradient></defs><path d="M9 43H20C27 43 27 16 32 16S37 43 44 43H55" fill="none" stroke="url(#lg)" stroke-width="5" stroke-linecap="round"/></svg><h1>Im EQ Training</h1></div><p data-ko="주파수를 듣는 귀를 기르는 여섯 가지 훈련">Six exercises to train your ear for frequencies</p></div>
 <div class="rt">
 <div class="seg" role="group" aria-label="Language / 언어"><button id="lEn" lang="en">English</button><button id="lKo" lang="ko">한국어</button></div>
 <div class="score" aria-live="polite"><div><b id="sAcc">–</b><span data-ko="정답률">Accuracy</span></div><div><b id="sStr">0</b><span id="sStrL"></span></div><div><b id="sN">0</b><span data-ko="푼 문제">Answered</span></div></div>
@@ -132,8 +165,8 @@ kbd{font:600 14px/1 var(--num);padding:3px 6px;border:1px solid var(--line);bord
 </div></main>
 
 <section class="band" style="padding-top:8px"><div class="wrap opt">
-<div><h2 id="lvH"></h2><div class="lv" id="lv"></div></div>
-<div class="side">
+<div class="card"><h2 id="lvH"></h2><div class="lv" id="lv"></div></div>
+<div class="side card">
 <div><h3 data-ko="모드">Mode</h3><div class="seg" role="group"><button id="mQ" aria-pressed="true" data-ko="퀴즈">Quiz</button><button id="mF" aria-pressed="false" data-ko="자유 듣기">Free listening</button></div></div>
 <div><h3 data-ko="소리">Sound</h3><div class="seg" role="group"><button id="sP" aria-pressed="true" data-ko="핑크 노이즈">Pink noise</button><button id="sF" aria-pressed="false" data-ko="내 오디오 파일">My audio file</button></div><input type="file" id="file" accept="audio/*" hidden>
 <div class="fname"><span id="fname" data-ko="잘 아는 음악을 올리면 실전 감각에 더 가까워요.">Music you know well feels closer to real mixing work.</span><button class="btn" id="bFile" hidden data-ko="다른 파일">Another file</button></div></div>
@@ -141,8 +174,8 @@ kbd{font:600 14px/1 var(--num);padding:3px 6px;border:1px solid var(--line);bord
 </div></section>
 
 <section class="band" style="padding-top:8px"><div class="wrap st">
-<div><div class="sth"><h2 id="accH"></h2><button class="btn" id="bReset"></button></div><div id="acc"></div></div>
-<div><h2 data-ko="하는 법">How to use</h2><ol class="how">
+<div class="card"><div class="sth"><h2 id="accH"></h2><button class="btn" id="bReset"></button></div><div id="acc"></div></div>
+<div class="card"><details class="help"><summary data-ko="하는 법">How to use</summary><ol class="how">
 <li data-ko="재생을 누르고 <kbd>Space</kbd>로 원본과 처리된 소리를 번갈아 들어요.">Press Play, then use <kbd>Space</kbd> to switch between the original and the processed sound.</li>
 <li data-ko="답 버튼을 누르거나 숫자 키 <kbd>1</kbd>–<kbd>9</kbd>를 눌러요.">Click an answer or press a number key, <kbd>1</kbd>–<kbd>9</kbd>.</li>
 <li data-ko="답을 고른 뒤에는 다른 버튼을 눌러 정답과 비교해 들을 수 있어요. <kbd>Enter</kbd>는 다음 문제, <kbd>P</kbd>는 재생과 정지예요.">After answering, click other buttons to compare them with the correct one. <kbd>Enter</kbd> goes to the next question and <kbd>P</kbd> plays or stops.</li>
@@ -156,21 +189,21 @@ kbd{font:600 14px/1 var(--num);padding:3px 6px;border:1px solid var(--line);bord
 <dt data-ko="게인 맞히기">Gain</dt><dd data-ko="정해진 대역이 몇 dB 바뀌었는지 맞히기">Guess how many dB a given band changed</dd>
 <dt data-ko="사인파">Sine tone</dt><dd data-ko="배음 없는 순음의 주파수 맞히기">Guess the frequency of a pure tone</dd>
 </dl>
-<p class="note" data-ko="+12dB 부스트와 밴드패스는 꽤 크게 들릴 수 있어요. 볼륨을 작게 두고 시작하세요. 기록과 오디오 파일은 이 기기 밖으로 보내지 않아요.">+12 dB boosts and band-pass filters can sound loud, so start with a low volume. Your scores and audio files never leave this device.</p></div>
+<p class="note" data-ko="+12dB 부스트와 밴드패스는 꽤 크게 들릴 수 있어요. 볼륨을 작게 두고 시작하세요. 기록과 오디오 파일은 이 기기 밖으로 보내지 않아요.">+12 dB boosts and band-pass filters can sound loud, so start with a low volume. Your scores and audio files never leave this device.</p></details></div>
 </div></section>
 <footer class="band foot" style="padding-top:0"><div class="wrap"><span data-ko="기획: 임현준. 코드는 AI(Claude)로 작성했어요.">Designed by Hyunjun Im. Code written with AI (Claude).</span> <a href="https://github.com/ag9515/eq-ear-training">GitHub</a></div></footer>
 
 <script>
 {
 const $=id=>document.getElementById(id);
-/* language: ?lang= in the address, then the last choice, then the browser's language */
+/* language: ?lang= in the address, then the last choice, then English */
 const want=new URLSearchParams(location.search).get('lang');
 let LG=want==='ko'||want==='en'?want:null;
 try{if(LG)localStorage.setItem('eq-ear-lang',LG);else LG=localStorage.getItem('eq-ear-lang');}catch(e){}
-if(LG!=='ko'&&LG!=='en')LG=(navigator.language||'').toLowerCase().startsWith('ko')?'ko':'en';
+if(LG!=='ko'&&LG!=='en')LG='en';
 const KO=LG==='ko';
 const t=(en,ko)=>KO?ko:en;
-if(KO){document.documentElement.lang='ko';document.title='EQ 귀 훈련';document.querySelectorAll('[data-ko]').forEach(e=>{e.innerHTML=e.dataset.ko;});}
+if(KO){document.documentElement.lang='ko';document.querySelectorAll('[data-ko]').forEach(e=>{e.innerHTML=e.dataset.ko;});}
 $('lEn').setAttribute('aria-pressed',String(!KO));$('lKo').setAttribute('aria-pressed',String(KO));
 const setLang=l=>{if(l!==LG){const u=new URL(location.href);u.searchParams.set('lang',l);location.href=u.href;}};
 $('lEn').onclick=()=>setLang('en');$('lKo').onclick=()=>setLang('ko');
@@ -183,29 +216,29 @@ const O9=[63,125,250,500,1000,2000,4000,8000,16000];
 const T3=[100,125,160,200,250,315,400,500,630,800,1000,1250,1600,2000,2500,3150,4000,5000,6300,8000,10000];
 const oct=n=>n===21?t('21 bands, 1/3 octave','1/3옥타브 21밴드'):t(n+' bands, 1 octave','옥타브 '+n+'밴드');
 const TY=[
-{id:'eq',k:'peak',n:t('Boost / Cut','부스트/컷'),s:t('Find the band','바뀐 대역 찾기'),ab:'EQ',lv:[
+{id:'eq',c:'#d02a35',h:'#ff5a62',k:'peak',n:t('Boost / Cut','부스트/컷'),s:t('Find the band','바뀐 대역 찾기'),ab:'EQ',lv:[
  {d:oct(7)+' · +12 dB',b:OCT7,g:[12],q:1.41},
  {d:oct(9)+' · +9 dB',b:O9,g:[9],q:1.41},
  {d:oct(9)+t(' · boost or cut ±9 dB',' · 부스트/컷 ±9 dB'),b:O9,g:[9,-9],q:1.41},
  {d:oct(21)+' · +9 dB',b:T3,g:[9],q:4.32},
  {d:oct(21)+' · +6 dB',b:T3,g:[6],q:4.32}]},
-{id:'pass',k:'pass',n:t('High / Low-pass','하이·로우패스'),s:t('Find the cutoff','컷오프 찾기'),ab:t('Filter','필터'),lv:[
+{id:'pass',c:'#1f68c7',h:'#5aa2ff',k:'pass',n:t('High / Low-pass','하이·로우패스'),s:t('Find the cutoff','컷오프 찾기'),ab:t('Filter','필터'),lv:[
  {d:t('Low-pass · ','로우패스 · ')+oct(7),b:OCT7,ft:['lowpass']},
  {d:t('High-pass · ','하이패스 · ')+oct(7),b:OCT7,ft:['highpass']},
  {d:t('Both mixed · ','둘 다 섞임 · ')+oct(9),b:O9,ft:['lowpass','highpass']},
  {d:t('Both mixed · ','둘 다 섞임 · ')+oct(21),b:T3,ft:['lowpass','highpass']}]},
-{id:'bp',k:'bp',n:t('Band-pass','밴드패스'),s:t('Find what is left','남은 대역 찾기'),ab:t('Filter','필터'),lv:[
+{id:'bp',c:'#1b7a47',h:'#4fd08a',k:'bp',n:t('Band-pass','밴드패스'),s:t('Find what is left','남은 대역 찾기'),ab:t('Filter','필터'),lv:[
  {d:oct(7),b:OCT7,q:1.41,mk:9},
  {d:oct(9),b:O9,q:1.41,mk:9},
  {d:oct(21),b:T3,q:4.32,mk:13}]},
-{id:'res',k:'peak',n:t('Resonance','공명 찾기'),s:t('Find the ringing','좁게 울리는 곳'),ab:'EQ',lv:[
+{id:'res',c:'#a8530c',h:'#ffab4d',k:'peak',n:t('Resonance','공명 찾기'),s:t('Find the ringing','좁게 울리는 곳'),ab:'EQ',lv:[
  {d:oct(9)+' · Q 6 · +12 dB',b:O9,g:[12],q:6},
  {d:oct(21)+' · Q 8 · +10 dB',b:T3,g:[10],q:8}]},
-{id:'gain',k:'gain',n:t('Gain','게인 맞히기'),s:t('How many dB?','몇 dB 바뀌었나'),ab:'EQ',lv:[
+{id:'gain',c:'#7440c4',h:'#b58cff',k:'gain',n:t('Gain','게인 맞히기'),s:t('How many dB?','몇 dB 바뀌었나'),ab:'EQ',lv:[
  {d:t('Boost 3 · 6 · 9 · 12 dB','부스트 3 · 6 · 9 · 12 dB'),b:OCT7,o:[3,6,9,12],q:1.41},
  {d:t('Boost and cut ±3–12 dB','부스트와 컷 ±3~12 dB'),b:OCT7,o:[-12,-9,-6,-3,3,6,9,12],q:1.41},
  {d:t('Boost 2 · 4 · 6 · 8 dB','부스트 2 · 4 · 6 · 8 dB'),b:OCT7,o:[2,4,6,8],q:1.41}]},
-{id:'sine',k:'sine',n:t('Sine tone','사인파'),s:t('Name the pitch','순음 높이 맞히기'),ab:'',lv:[
+{id:'sine',c:'#0b7585',h:'#4fd3e3',k:'sine',n:t('Sine tone','사인파'),s:t('Name the pitch','순음 높이 맞히기'),ab:'',lv:[
  {d:oct(7),b:OCT7},
  {d:oct(9),b:O9},
  {d:oct(21),b:T3}]}];
@@ -364,7 +397,8 @@ function score(){
   $('sStr').textContent=r.st;$('sStrL').textContent=t('Streak · best ','연속 정답 · 최고 ')+r.best;$('sN').textContent=r.n;
 }
 function renderTypes(){
-  $('types').innerHTML=TY.map((y,i)=>'<button class="tab" data-i="'+i+'" aria-pressed="'+(i===D.t)+'"><b>'+y.n+'</b><span>'+y.s+'</span></button>').join('');
+  document.documentElement.style.setProperty('--acc',TYP().c);
+  $('types').innerHTML=TY.map((y,i)=>'<button class="tab" data-i="'+i+'" style="--c1:'+y.c+'" aria-pressed="'+(i===D.t)+'"><i></i><b>'+y.n+'</b><span>'+y.s+'</span></button>').join('');
 }
 function renderLv(){
   const ty=TYP(),el=$('lv');
@@ -375,7 +409,7 @@ function renderLv(){
 function buildPad(){
   const op=opts(),n=op.length,p=$('pad');
   p.style.setProperty('--c',n>9?7:n);
-  p.innerHTML=op.map((o,i)=>'<button class="cap" data-i="'+i+'" aria-label="'+o.lab+' '+o.u+'"><i style="background:'+o.c+'"></i>'+(n<=9?'<kbd>'+(i+1)+'</kbd>':'')+'<b>'+o.lab+'</b><small>'+o.u+'</small></button>').join('');
+  p.innerHTML=op.map((o,i)=>'<button class="cap" data-i="'+i+'" aria-label="'+o.lab+' '+o.u+'" style="--bc:'+o.c+'">'+(n<=9?'<kbd>'+(i+1)+'</kbd>':'')+'<b>'+o.lab+'</b><small>'+o.u+'</small></button>').join('');
   marks();
 }
 function marks(){
@@ -464,7 +498,7 @@ function draw(){
   if(!W||!H)return;
   if(cv.width!==Math.round(W*dpr)||cv.height!==Math.round(H*dpr)){cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);}
   const x=cv.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
-  const k=K(),l=LVv(),op=opts(),ml=W<520?30:40,mr=12,mt=46,mb=26,pw=W-ml-mr,ph=H-mt-mb;
+  const HI=TYP().h,k=K(),l=LVv(),op=opts(),ml=W<520?30:40,mr=12,mt=46,mb=26,pw=W-ml-mr,ph=H-mt-mb;
   const rg=(k==='pass'||k==='bp')?[6,-36,[0,-12,-24]]:[15,-15,[-12,-6,0,6,12]];
   const X=f=>ml+Math.log(f/20)/Math.log(1000)*pw,Y=d=>mt+(rg[0]-Math.max(rg[1],Math.min(rg[0],d)))/(rg[0]-rg[1])*ph,Fx=px=>20*Math.pow(1000,px/pw);
   x.lineWidth=1;x.textBaseline='middle';x.font='500 13px "Barlow Condensed",sans-serif';
@@ -487,7 +521,7 @@ function draw(){
     else{
       if(S.pick!==S.a)vline(op[S.pick].v,'rgba(255,255,255,0.6)',true,YOU,mt+ph-16);
       if(S.aud>=0&&S.aud!==S.a)vline(op[S.aud].v,'#ffffff',false,t('Playing','재생 중'),mt+36);
-      vline(op[S.a].v,'#ff4d55',false,ANS+fs(op[S.a].v),mt+12);
+      vline(op[S.a].v,HI,false,ANS+fs(op[S.a].v),mt+12);
     }
     return;
   }
@@ -512,10 +546,10 @@ function draw(){
     if(fill){const yb=toBottom?mt+ph:Y(0);x.lineTo(ml+pw,yb);x.lineTo(ml,yb);x.closePath();x.fillStyle=fill;x.fill();}
   };
   const tag=(sp,txt,c)=>{const d=sp.ft==='peaking'?sp.g:magdB(sp,sp.f);x.font='600 15px "IBM Plex Sans KR",sans-serif';x.textAlign='center';x.fillStyle=c;
-    x.fillText(txt,Math.max(ml+60,Math.min(ml+pw-60,X(sp.f))),Math.max(mt+8,Math.min(mt+ph-14,Y(d)+(d>=0||toBottom?-14:14))));};
+    x.fillText(txt,Math.max(ml+60,Math.min(ml+pw-60,X(sp.f))),Math.max(mt+8,Math.min(mt+ph-14,Y(d)+(toBottom?-26:d>=0?-14:14))));};
   x.globalAlpha=S.eqOn?1:0.4;
   if(S.mode==='free'){
-    const sp=spec();if(sp){curve(sp,'#ffffff','rgba(255,255,255,0.12)',false);tag(sp,k==='gain'?sgn(sp.g)+' dB':fs(sp.f),'#ffffff');}
+    const sp=spec();if(sp){curve(sp,HI,HI+'33',false);tag(sp,k==='gain'?sgn(sp.g)+' dB':fs(sp.f),'#ffffff');}
   }else{
     const tr=build(S.a,false);
     if(S.pick!==S.a){
@@ -526,8 +560,8 @@ function draw(){
       x.setLineDash([]);
     }
     if(S.aud>=0&&S.aud!==S.a)curve(build(S.aud,false),'rgba(255,255,255,0.85)',null,true);
-    curve(tr,'#ff4d55','rgba(255,77,85,0.18)',false);
-    tag(tr,ANS+(k==='gain'?sgn(tr.g)+' dB':fs(tr.f)),'#ff8a90');
+    curve(tr,HI,HI+'33',false);
+    tag(tr,ANS+(k==='gain'?sgn(tr.g)+' dB':fs(tr.f)),HI);
   }
   x.globalAlpha=1;
 }
